@@ -149,4 +149,89 @@ class Heap:
             if menor == i:
                 break
             self._datos[i], self._datos[menor] = self._datos[menor], self._datos[i]
-            i = menor
+            i = menor   
+
+class Grafo:
+    """Grafo dirigido simple con lista de adyacencia. Familia: grafo."""
+
+    def __init__(self):
+        self._adyacencia = {}
+
+    def agregar_nodo(self, nodo):
+        if nodo not in self._adyacencia:
+            self._adyacencia[nodo] = []
+        return self
+
+    def agregar_arista(self, origen, destino):
+        self.agregar_nodo(origen)
+        self.agregar_nodo(destino)
+        if destino not in self._adyacencia[origen]:
+            self._adyacencia[origen].append(destino)
+
+    def existe_nodo(self, nodo):
+        return nodo in self._adyacencia
+
+    def vecinos(self, nodo):
+        return list(self._adyacencia.get(nodo, []))
+
+    def nodos(self):
+        return list(self._adyacencia.keys())
+
+    def esta_vacio(self):
+        return len(self._adyacencia) == 0
+
+    def tamano(self):
+        return len(self._adyacencia)
+
+    def __len__(self):
+        return len(self._adyacencia)
+
+    def alcanzables(self, origen):
+        """Nodos alcanzables desde origen, sin incluirlo. Tolera ciclos."""
+        if origen not in self._adyacencia:
+            return []
+
+        visitados = set()
+        pila = [origen]
+
+        while pila:
+            actual = pila.pop()
+            for vecino in self._adyacencia.get(actual, []):
+                if vecino not in visitados:
+                    visitados.add(vecino)
+                    pila.append(vecino)
+
+        visitados.discard(origen)
+        return list(visitados)
+
+    def hay_camino(self, origen, destino):
+        """True si existe un camino dirigido de origen a destino."""
+        if origen not in self._adyacencia or destino not in self._adyacencia:
+            return False
+        if origen == destino:
+            return True
+
+        visitados = set()
+        pila = [origen]
+
+        while pila:
+            actual = pila.pop()
+            if actual == destino:
+                return True
+            if actual in visitados:
+                continue
+
+            visitados.add(actual)
+            for vecino in self._adyacencia.get(actual, []):
+                if vecino not in visitados:
+                    pila.append(vecino)
+
+        return False
+
+    def predecesores(self, nodo):
+        """Nodos que apuntan a `nodo`."""
+        return [
+            origen
+            for origen, vecinos in self._adyacencia.items()
+            if nodo in vecinos
+        ]

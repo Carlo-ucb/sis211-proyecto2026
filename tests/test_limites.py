@@ -50,3 +50,36 @@ def test_atender_por_urgencia_extrae_el_mas_urgente():
 
     ultimo = gestion.atender_por_urgencia()
     assert ultimo.codigo == 1  # prioridad 5
+
+# --- v3: grafo / dependencias plato-insumo ---
+
+def test_puede_armar_plato_inexistente_retorna_false():
+    """Caso límite v3: plato que no está registrado en el grafo."""
+    gestion = GestionPedidos()
+    assert gestion.puede_armar_plato(999, {"carne", "pan"}) is False
+
+
+def test_puede_armar_plato_con_insumo_faltante_retorna_false():
+    """Caso límite v3: falta un insumo requerido."""
+    gestion = GestionPedidos()
+    gestion.registrar_insumo_de_plato(1, "carne")
+    gestion.registrar_insumo_de_plato(1, "pan")
+
+    assert gestion.puede_armar_plato(1, {"carne"}) is False
+    assert gestion.puede_armar_plato(1, {"carne", "pan"}) is True
+
+
+def test_un_insumo_puede_ser_usado_por_varios_platos():
+    """v3: el grafo no es árbol; un insumo tiene varios platos padre."""
+    gestion = GestionPedidos()
+    gestion.registrar_insumo_de_plato(1, "pan")
+    gestion.registrar_insumo_de_plato(2, "pan")
+
+    assert set(gestion.platos_que_usan("pan")) == {1, 2}
+
+
+def test_grafo_vacio_no_tiene_camino():
+    """Caso límite v3: grafo vacío, no hay camino."""
+    gestion = GestionPedidos()
+    assert gestion.grafo_platos.esta_vacio()
+    assert gestion.grafo_platos.hay_camino(("plato", 1), ("insumo", "pan")) is False

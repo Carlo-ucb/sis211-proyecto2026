@@ -493,3 +493,57 @@ sin lanzar excepción.
 def test_atender_por_urgencia_vacio_retorna_none():
     gestion = GestionPedidos()
     assert gestion.atender_por_urgencia() is None
+
+# SIS-211 · Proyecto v3 — Gestión de Pedidos de Restaurante
+
+> **Mismo software de v2. Branch `v3` desde `v2`. Se agrega un grafo usado en un flujo.**
+
+## Información de v3
+
+| Campo | Información |
+| --- | --- |
+| **Dominio** | Gestión de pedidos de restaurante |
+| **Repositorio** | https://github.com/Carlo-ucb/sis211-proyecto2026 |
+| **Branch** | `v3` (creada desde `v2`) |
+| **Entrega Moodle v3** | `2026-11-25 23:59` |
+| **Versión** | `v3` |
+
+---
+
+## Flujo nuevo (v3)
+
+**¿Se puede armar un plato con los insumos disponibles?**
+
+En v2 el heap elige el pedido más urgente. Eso no dice si la cocina tiene todos los
+insumos para preparar un plato. En v3 se agrega un **grafo dirigido** que modela
+dependencias:
+
+- Nodo plato: `("plato", codigo)`
+- Nodo insumo: `("insumo", codigo)`
+- Arista: `plato -> insumo` significa “el plato requiere ese insumo”.
+
+Un mismo insumo puede entrar en varios platos, por eso el vínculo **no es un árbol**:
+un insumo puede tener más de un plato padre. Además, el recorrido tolera ciclos.
+
+---
+
+## Familia agregada: grafo
+
+| Flujo nuevo | ¿Qué se recorre? | Familia | Lo uso porque… |
+| --- | --- | --- | --- |
+| Verificar si un plato se puede armar con los insumos disponibles | Camino/dependencias plato → insumo | **Grafo dirigido** | El heap de v2 elige el pedido urgente, pero no modela que un insumo alimenta a varios platos ni permite recorrer dependencias. El grafo responde si se llega a todos los insumos requeridos. |
+
+> **No se usa NetworkX ni Neo4j.** El grafo se implementa con lista de adyacencia en `src/estructuras.py`.
+
+---
+
+## Caso límite v3
+
+- **Plato inexistente:** `puede_armar_plato(999, {...})` retorna `False`.
+- **Insumo faltante:** si falta uno de los insumos requeridos, retorna `False`.
+- **Grafo vacío:** `hay_camino(...)` retorna `False`.
+
+```python
+def test_puede_armar_plato_inexistente_retorna_false():
+    gestion = GestionPedidos()
+    assert gestion.puede_armar_plato(999, {"carne", "pan"}) is False

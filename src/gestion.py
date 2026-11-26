@@ -4,7 +4,8 @@
 # v2: Heap (cola de prioridad para atender por urgencia).
 
 from src.dominio import Pedido
-from src.estructuras import Cola, Lista, TablaHash, Heap
+from src.estructuras import Cola, Lista, TablaHash, Heap, Grafo
+
 
 
 class GestionPedidos:
@@ -16,7 +17,8 @@ class GestionPedidos:
         self.indice_pedidos = TablaHash()  # familia: tabla hash
         # --- v2 ---
         self.cola_prioridad = Heap()       # familia: heap
-
+    # --- v3 ---
+        self.grafo_platos = Grafo()        # familia: grafo
     # --- Menu (v1) ---
     def agregar_platillo_menu(self, platillo):
         self.menu.agregar(platillo)
@@ -73,3 +75,64 @@ class GestionPedidos:
     def proximo_urgente(self):
         """Mira el pedido más urgente sin atenderlo."""
         return self.cola_prioridad.ver_primero()
+    
+    # --- v3: grafo plato -> insumo ---
+    @staticmethod
+    def _nodo_plato(codigo):
+        return ("plato", codigo)
+
+    @staticmethod
+    def _nodo_insumo(codigo):
+        return ("insumo", codigo)
+
+    def registrar_insumo_de_plato(self, plato_codigo, insumo_codigo):
+        """
+        Registra que un plato requiere un insumo.
+        El grafo es dirigido: plato -> insumo.
+        Un mismo insumo puede apuntar desde varios platos.
+        """
+        self.grafo_platos.agregar_arista(
+            self._nodo_plato(plato_codigo),
+            self._nodo_insumo(insumo_codigo),
+        )
+
+    def insumos_de_plato(self, plato_codigo):
+        """Insumos alcanzables desde un plato."""
+        nodo_plato = self._nodo_plato(plato_codigo)
+        return [
+            nodo[1]
+            for nodo in self.grafo_platos.alcanzables(nodo_plato)
+            if nodo[0] == "insumo"
+        ]
+
+    def puede_armar_plato(self, plato_codigo, insumos_disponibles):
+        """
+        True si todos los insumos requeridos por el plato están disponibles.
+        Si el plato no está registrado, retorna False.
+        Si el plato está registrado y no requiere insumos, retorna True.
+        """
+        nodo_plato = self._nodo_plato(plato_codigo)
+
+        if not self.grafo_platos.existe_nodo(nodo_plato):
+            return False
+
+        requeridos = {
+            nodo[1]
+            for nodo in self.grafo_platos.alcanzables(nodo_plato)
+            if nodo[0] == "insumo"
+        }
+
+        disponibles = set(insumos_disponibles or [])
+        return requeridos.issubset(disponibles)
+
+    def platos_que_usan(self, insumo_codigo):
+        """
+        Platos que usan un insumo.
+        Sirve para mostrar que un insumo puede tener más de un plato padre.
+        """
+        nodo_insumo = self._nodo_insumo(insumo_codigo)
+        return [
+            nodo[1]
+            for nodo in self.grafo_platos.predecesores(nodo_insumo)
+            if nodo[0] == "plato"
+        ]
